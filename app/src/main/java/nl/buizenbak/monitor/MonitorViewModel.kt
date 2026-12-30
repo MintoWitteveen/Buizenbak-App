@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -19,14 +18,12 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 
-/** The two boards. The address can be changed in the app. */
-val BOARD_NAMES = listOf("Buizenbak", "Buizenbak MWI")
-private val DEFAULT_ADDRESSES = listOf("buizenbak.local", "buizenbakmwi.local")
+private const val DEFAULT_ADDRESS = "buizenbak.local"       // can be changed in the app
 
 private const val LOG_INTERVAL_MS = 30_000L
 private const val PAUSED = 423      // just switched off: the board leaves its SD card alone for 10 seconds
 
-/** What the main screen shows of one board. */
+/** What the main screen shows. */
 data class BoardState(
     val status: Status? = null,
     val offline: Boolean = false,           // status holds old values, or nothing has been received yet
@@ -48,9 +45,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("app", Application.MODE_PRIVATE)
     private val client = BoardClient(app)
 
-    var board by mutableIntStateOf(prefs.getInt("board", 0).coerceIn(BOARD_NAMES.indices))
-        private set
-    var address by mutableStateOf(loadAddress(board))
+    var address by mutableStateOf(prefs.getString("address", null) ?: DEFAULT_ADDRESS)
         private set
     var state by mutableStateOf(BoardState())
         private set
@@ -60,26 +55,17 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     private var password = ""
 
-    private fun loadAddress(board: Int) =
-        prefs.getString("address$board", null) ?: DEFAULT_ADDRESSES[board]
-
-    fun selectBoard(index: Int) {
-        if (index == board) return
-        prefs.edit { putInt("board", index) }
-        board = index
-        state = BoardState()
-        address = loadAddress(index)
-    }
-
     /** An empty address brings back the standard one. */
     fun changeAddress(text: String) {
         val clean = text.trim().removePrefix("http://").substringBefore('/').trim()
-        prefs.edit { if (clean.isEmpty()) remove("address$board") else putString("address$board", clean) }
+        prefs.edit { if (clean.isEmpty()) remove("address") else putString("address", clean) }
+        val new = clean.ifEmpty { DEFAULT_ADDRESS }
+        if (new == address) return
         state = BoardState()
-        address = loadAddress(board)
+        address = new
     }
 
-    /** Keeps [state] up to date until it is cancelled: when the app is not visible, or for another board or address. */
+    /** Keeps [state] up to date until it is cancelled: when the app is not visible, or for another address. */
     suspend fun watch(address: String) {
         var failed = 0
         var logAt = 0L              // when to read the log again

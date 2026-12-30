@@ -19,11 +19,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,7 +60,7 @@ fun MonitorScreen(model: MonitorViewModel) {
 
     // Only asks the board for data while the app is visible
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(model.board, model.address) {
+    LaunchedEffect(model.address) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.watch(model.address) }
     }
     LaunchedEffect(model.notice) {
@@ -73,34 +71,27 @@ fun MonitorScreen(model: MonitorViewModel) {
     }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
-            PrimaryTabRow(selectedTabIndex = model.board) {
-                BOARD_NAMES.forEachIndexed { index, name ->
-                    Tab(selected = index == model.board, onClick = { model.selectBoard(index) }, text = { Text(name) })
+        LazyColumn(
+            Modifier.fillMaxSize().padding(insets).padding(horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            item { Header(state) }
+            if (state.offline) item { Offline(state.status != null, model.address) }
+            state.status?.let { status -> item { Values(status, Modifier.alpha(if (state.offline) 0.3f else 1f)) } }
+            if (state.sessions.isNotEmpty()) item { LogHeader() }
+            itemsIndexed(state.sessions) { index, session -> LogRow(session, shaded = index % 2 == 1) }
+            if (state.logMessage.isNotEmpty() && !state.offline) item {
+                Text(state.logMessage, Modifier.padding(12.dp), textAlign = TextAlign.Center)
+            }
+            item {
+                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { chooseFile.launch("PowerLog.txt") }) { Text("Download log") }
+                    Button(onClick = model::openConfig) { Text("Config") }
                 }
             }
-            LazyColumn(
-                Modifier.fillMaxSize().padding(horizontal = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                item { Header(state) }
-                if (state.offline) item { Offline(state.status != null, model.address) }
-                state.status?.let { status -> item { Values(status, Modifier.alpha(if (state.offline) 0.3f else 1f)) } }
-                if (state.sessions.isNotEmpty()) item { LogHeader() }
-                itemsIndexed(state.sessions) { index, session -> LogRow(session, shaded = index % 2 == 1) }
-                if (state.logMessage.isNotEmpty() && !state.offline) item {
-                    Text(state.logMessage, Modifier.padding(12.dp), textAlign = TextAlign.Center)
-                }
-                item {
-                    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = { chooseFile.launch("PowerLog.txt") }) { Text("Download log") }
-                        Button(onClick = model::openConfig) { Text("Config") }
-                    }
-                }
-                item {
-                    TextButton(onClick = { editAddress = true }, Modifier.padding(bottom = 16.dp)) {
-                        Text("Address: ${model.address}")
-                    }
+            item {
+                TextButton(onClick = { editAddress = true }, Modifier.padding(bottom = 16.dp)) {
+                    Text("Address: ${model.address}")
                 }
             }
         }

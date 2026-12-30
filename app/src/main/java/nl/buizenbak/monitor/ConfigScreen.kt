@@ -41,7 +41,7 @@ fun ConfigScreen(model: MonitorViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Config of ${BOARD_NAMES[model.board]}", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text("Config", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             if (config.settings == null) LogIn(config, model::logIn)
             else SettingsForm(config.settings, config.busy) { model.save(it) }
             Text(

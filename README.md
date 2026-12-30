@@ -4,11 +4,10 @@ An Android app that shows whether Oomsjaak's Buizenbak is on, for how long, the 
 
 ## What it does
 
-- A tab for each of the two boards (`buizenbak.local` and `buizenbakmwi.local`)
 - The same information as the web page of the board, updated every second while the app is on the screen
 - **Download log**: saves the whole log on the phone
 - **Config**: changes the settings of the board, with the password of its config page. The app doesn't store the password
-- **Address**: tap it to use an IP address when the phone can't find the `.local` name
+- **Address**: the app connects to `buizenbak.local`. Tap the address to use an IP address when the phone can't find that name, or to connect to another board
 
 The phone must be on the same network as the board. The connection is plain http, so the password travels over that network unencrypted, as with the web page.
 
@@ -32,7 +31,7 @@ All in `app/src/main/java/nl/buizenbak/monitor`:
 |---|---|
 | `Model.kt` | the data, and reading the log lines (tested in `ModelTest.kt`) |
 | `BoardClient.kt` | the http requests, and finding the board by its `.local` name |
-| `MonitorViewModel.kt` | when to ask what, the settings and the download; the names and addresses of the boards |
+| `MonitorViewModel.kt` | when to ask what, the settings and the download; the standard address of the board |
 | `MonitorScreen.kt`, `ConfigScreen.kt` | the two screens |
 
 When the log format or the answers of the board change in Buizenbak-Monitor, change `Model.kt` and `MonitorViewModel.kt` too.

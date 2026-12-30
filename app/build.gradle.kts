@@ -12,8 +12,8 @@ android {
         minSdk = 26             // Android 8
         // From 37 on, Android asks the user for permission to reach devices on the local network
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     buildFeatures {
         compose = true
