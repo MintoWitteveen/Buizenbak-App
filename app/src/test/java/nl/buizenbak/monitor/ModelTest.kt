@@ -1,0 +1,39 @@
+package nl.buizenbak.monitor
+
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ModelTest {
+    private val log = "026-12-29,21:28:39,OF\r\n2026-12-29,21:29:20,ON\r\n2026-12-29,21:52:27,OFF,00:23:07,estimated\r\n" +
+        "2026-12-29,21:53:05,ON\r\n2026-12-29,21:53:43,OFF,00:00:39\r\n2026-12-29,21:55:37,ON\r\n"
+
+    @Test fun sessionsNewestFirst() = assertEquals(
+        listOf(
+            Session("2026-12-29  21:55:37", "still on", ""),
+            Session("2026-12-29  21:53:05", "2026-12-29  21:53:43", "00:00:39"),
+            Session("2026-12-29  21:29:20", "2026-12-29  21:52:27 (estimated)", "00:23:07"),
+        ),
+        parseLog(log, 20, deviceOn = true),
+    )
+
+    @Test fun limitsRowsAndOpenSessionWhileOff() =
+        assertEquals(listOf(Session("2026-12-29  21:55:37", "not recorded", "")), parseLog(log, 1, deviceOn = false))
+
+    @Test fun offWithoutOnAndUnknownTime() = assertEquals(
+        listOf(Session("unknown", "not recorded", ""), Session("not recorded", "unknown", "00:00:10")),
+        parseLog("unknown,unknown,OFF,00:00:10\nunknown,unknown,ON\n", 20, deviceOn = false),
+    )
+
+    @Test fun durations() {
+        assertEquals("00:00:00", formatDuration(0))
+        assertEquals("1002:32:38", formatDuration(1002 * 3600 + 32 * 60 + 38))
+    }
+
+    @Test fun age() {
+        val zone = ZoneId.of("Europe/Amsterdam")
+        assertEquals("21 years, 0 days, 00:00:00", formatAge(ZonedDateTime.of(2026, 3, 28, 18, 0, 0, 0, zone)))
+        assertEquals("20 years, 364 days, 23:59:59", formatAge(ZonedDateTime.of(2026, 3, 28, 17, 59, 59, 0, zone)))
+    }
+}
