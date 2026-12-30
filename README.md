@@ -1,12 +1,13 @@
 # Buizenbak app
 
-An Android app that shows whether Oomsjaak's Buizenbak is on, for how long, the total runtime of its tubes and pickup element, and the log. It reads this over Wi-Fi from the board described in [Buizenbak-Monitor](https://github.com/MintoWitteveen/Buizenbak-Monitor).
+An Android app that shows whether Oomsjaak's Buizenbak is on, for how long, the total runtime of its tubes and pickup element, the log and how full its memory is. It reads this over Wi-Fi from the board described in [Buizenbak-Monitor](https://github.com/MintoWitteveen/Buizenbak-Monitor).
 
 ## What it does
 
 - The same information as the web page of the board, updated every second while the app is on the screen
 - **Download log**: saves the whole log on the phone
-- **Config**: changes the settings of the board, with the password of its config page. The app doesn't store the password
+- **Config**: the same as the config page of the board, with the same password: the settings, the Wi-Fi networks, starting a new log and downloading the previous one. The app doesn't store the password
+- A warning when the memory for the log is almost full
 - **Address**: the app connects to `buizenbak.local`. Tap the address to use an IP address when the phone can't find that name, or to connect to another board
 
 The phone must be on the same network as the board. The connection is plain http, so the password travels over that network unencrypted, as with the web page.

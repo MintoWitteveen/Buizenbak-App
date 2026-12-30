@@ -31,6 +31,17 @@ class ModelTest {
         assertEquals("1002:32:38", formatDuration(1002 * 3600 + 32 * 60 + 38))
     }
 
+    @Test fun logSize() {
+        val space = 1277952L
+        fun text(size: Long?, room: Long, space: Long) =
+            formatLogSize(Status("", true, 0, null, null, null, 20, logSize = size, logRoom = room, logSpace = space))
+        assertEquals("Log size: 2.1 KB, memory 0.3% full", text(2142, space - 4096, space))
+        assertEquals("Log size: 1246.1 KB, memory 100.0% full", text(1276024, 0, space))
+        assertEquals("Log size: 1243.0 KB, memory 99.9% full", text(1272832, 100, space))
+        assertEquals("Log size: 0.0 KB", text(0, 0, 0))
+        assertEquals(null, text(null, 0, space))
+    }
+
     @Test fun age() {
         val zone = ZoneId.of("Europe/Amsterdam")
         assertEquals("21 years, 0 days, 00:00:00", formatAge(ZonedDateTime.of(2026, 3, 28, 18, 0, 0, 0, zone)))

@@ -78,13 +78,24 @@ fun MonitorScreen(model: MonitorViewModel) {
             item { Header(state) }
             if (state.offline) item { Offline(state.status != null, model.address) }
             state.status?.let { status -> item { Values(status, Modifier.alpha(if (state.offline) 0.3f else 1f)) } }
+            state.status?.warning?.let { warning ->
+                item {
+                    Text(
+                        warning, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+                        color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    )
+                }
+            }
             if (state.sessions.isNotEmpty()) item { LogHeader() }
             itemsIndexed(state.sessions) { index, session -> LogRow(session, shaded = index % 2 == 1) }
             if (state.logMessage.isNotEmpty() && !state.offline) item {
                 Text(state.logMessage, Modifier.padding(12.dp), textAlign = TextAlign.Center)
             }
+            state.status?.let(::formatLogSize)?.let { size ->
+                item { Text(size, Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
             item {
-                Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { chooseFile.launch("PowerLog.txt") }) { Text("Download log") }
                     Button(onClick = model::openConfig) { Text("Config") }
                 }

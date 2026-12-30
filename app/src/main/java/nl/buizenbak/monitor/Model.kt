@@ -13,12 +13,25 @@ data class Status(
     val pickupName: String?,
     val pickupSeconds: Long?,
     val logLines: Int,
+    val logSize: Long? = null,      // bytes; null while the board can't read its log, or with an older program
+    val logRoom: Long = 0,          // bytes left of logSpace, for the log and the previous log together
+    val logSpace: Long = 0,
+    val warning: String? = null,    // the memory for the log is almost full
 )
 
 /** One row of the log table. */
 data class Session(val switchedOn: String, val switchedOff: String, val timeOn: String)
 
-/** The settings on the config page of the board. */
+/** What the config page of the board shows. */
+data class BoardConfig(
+    val settings: Settings,
+    val networks: List<String>?,    // names of the Wi-Fi networks; null: can't be read now
+    val setupName: String,          // the network that the board makes itself when it can't reach any of those
+    val setupPassword: String,
+    val hasOldLog: Boolean,
+)
+
+/** The settings that are saved together. */
 data class Settings(
     val tubeHours: String,
     val pickupName: String,
@@ -28,6 +41,13 @@ data class Settings(
 
 fun formatDuration(seconds: Long): String =
     String.format(Locale.ROOT, "%02d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+
+/** Rounded down: 100% is really full. */
+fun formatLogSize(status: Status): String? = status.logSize?.let { size ->
+    val full = if (status.logSpace <= 0) ""
+    else String.format(Locale.ROOT, ", memory %.1f%% full", (1000 * (status.logSpace - status.logRoom) / status.logSpace) / 10.0)
+    String.format(Locale.ROOT, "Log size: %.1f KB", size / 1024.0) + full
+}
 
 /**
  * Combines the ON and OFF lines of the log into one row per session, newest first.

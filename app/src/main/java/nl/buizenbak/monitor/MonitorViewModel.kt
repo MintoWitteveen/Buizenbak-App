@@ -20,8 +20,10 @@ import org.json.JSONObject
 
 private const val DEFAULT_ADDRESS = "buizenbak.local"       // can be changed in the app
 
+private const val SETUP_ADDRESS = "192.168.4.1"             // of the board on the network that it makes itself
+
 private const val LOG_INTERVAL_MS = 30_000L
-private const val PAUSED = 423      // just switched off: the board leaves its SD card alone for 10 seconds
+private const val PAUSED = 423      // just switched off: the board leaves its memory alone for 10 seconds
 
 /** What the main screen shows. */
 data class BoardState(
@@ -34,7 +36,7 @@ data class BoardState(
 
 /** The config screen. The password is only kept in memory, while that screen is open. */
 data class ConfigState(
-    val settings: Settings? = null,         // null: not logged in
+    val board: BoardConfig? = null,         // null: not logged in
     val choosePassword: Boolean = false,    // the board has no password yet
     val message: String = "",
     val saved: Boolean = false,
@@ -101,19 +103,23 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         val answer = client.request(address, "/data")
         if (!answer.ok) throw IOException("Error ${answer.code}")
         val json = JSONObject(answer.text)
-        fun seconds(name: String) = if (json.isNull(name)) null else json.getLong(name)
+        fun number(name: String) = if (json.isNull(name)) null else json.getLong(name)
         return Status(
             dateTime = json.getString("datetime"),
             on = json.getBoolean("on"),
             seconds = json.getLong("seconds"),
-            tubeSeconds = seconds("tubeseconds"),
+            tubeSeconds = number("tubeseconds"),
             pickupName = if (json.isNull("pickupname")) null else json.getString("pickupname"),
-            pickupSeconds = seconds("pickupseconds"),
+            pickupSeconds = number("pickupseconds"),
             logLines = json.optInt("loglines", 20),
+            logSize = number("logsize"),
+            logRoom = json.optLong("logroom"),
+            logSpace = json.optLong("logspace"),
+            warning = if (json.isNull("warning")) null else json.getString("warning"),
         )
     }
 
-    /** Returns true when the board can't read its SD card for a moment: keep the old rows and try again soon. */
+    /** Returns true when the board can't read its log for a moment: keep the old rows and try again soon. */
     private suspend fun readLog(address: String, status: Status): Boolean {
         val answer = client.request(address, "/log")
         state = when {
@@ -129,16 +135,18 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (answer.ok) state = state.copy(picture = BitmapFactory.decodeByteArray(answer.body, 0, answer.body.size))
     }
 
-    /** Saves the whole log in the file that the user has chosen. */
-    fun downloadLog(uri: Uri) = viewModelScope.launch {
-        notice = try {
-            val answer = client.request(address, "/download")
+    /** Saves the whole log, or the previous one, in the file that the user has chosen. */
+    fun downloadLog(uri: Uri, previous: Boolean = false) = viewModelScope.launch {
+        var saved = false
+        val result = try {
+            val answer = client.request(address, if (previous) "/oldlog" else "/download")
             if (answer.ok) {
                 withContext(Dispatchers.IO) {
                     val out = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
                         ?: throw IOException("Can't open the file")
                     out.use { it.write(answer.body) }
                 }
+                saved = true
                 "Log saved"
             } else {
                 "Not saved: ${answer.text}"
@@ -146,6 +154,8 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         } catch (_: IOException) {
             "Log not saved: no connection with the board, or the file can't be written"
         }
+        val open = config
+        if (open != null) config = open.copy(message = result, saved = saved) else notice = result
     }
 
     fun openConfig() {
@@ -165,7 +175,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         password = typed
-        post(if (choose) mapOf("choose" to "1") else emptyMap(), saved = false)
+        post(if (choose) mapOf("choose" to "1") else emptyMap(), "")
     }
 
     fun save(settings: Settings) = post(
@@ -175,10 +185,42 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
             "pickuphours" to settings.pickupHours,
             "loglines" to settings.logLines,
         ),
-        saved = true,
+        "Saved",
     )
 
-    private fun post(values: Map<String, String>, saved: Boolean) {
+    fun addNetwork(name: String, networkPassword: String) = post(
+        mapOf("addnetwork" to name, "networkpassword" to networkPassword),
+        if (address.substringBefore(':') != SETUP_ADDRESS) "Network saved"
+        else "Network saved. The board now tries to connect to it, and its own network stops. Go back to your own Wi-Fi",
+    )
+
+    fun removeNetwork(name: String) = post(mapOf("removenetwork" to name), "Network removed")
+
+    /** The runtime of a new part starts at 0 hours, the other one goes on. */
+    fun startNewLog(newTubes: Boolean, newPickup: Boolean) = post(
+        buildMap {
+            put("newlog", "1")
+            if (newTubes) put("newtubes", "1")
+            if (newPickup) put("newpickup", "1")
+        },
+        "New log started",
+    )
+
+    private fun readConfig(json: JSONObject) = BoardConfig(
+        settings = Settings(
+            tubeHours = json.getString("hours"),
+            pickupName = json.getString("pickupname"),
+            pickupHours = json.getString("pickuphours"),
+            logLines = json.getString("loglines"),
+        ),
+        networks = json.optJSONArray("networks")?.let { all -> List(all.length()) { all.getString(it) } },
+        setupName = json.getString("setupname"),
+        setupPassword = json.getString("setuppassword"),
+        hasOldLog = json.getBoolean("oldlog"),
+    )
+
+    /** [done] is the message when it worked. */
+    private fun post(values: Map<String, String>, done: String) {
         val before = config ?: return
         if (before.busy) return
         config = before.copy(busy = true, message = "", saved = false)
@@ -186,17 +228,9 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
             val after = try {
                 val answer = client.request(address, "/config", mapOf("password" to password) + values)
                 when {
-                    answer.ok -> {
-                        val json = JSONObject(answer.text)
-                        val settings = Settings(
-                            tubeHours = json.getString("hours"),
-                            pickupName = json.getString("pickupname"),
-                            pickupHours = json.getString("pickuphours"),
-                            logLines = json.getString("loglines"),
-                        )
-                        before.copy(settings = settings, message = if (saved) "Saved" else "", saved = saved)
-                    }
+                    answer.ok -> before.copy(board = readConfig(JSONObject(answer.text)), message = done, saved = true)
                     answer.code == 409 -> before.copy(
+                        board = null,
                         choosePassword = true,
                         message = "This board has no password yet. Choose one of 4 to 32 characters",
                     )
