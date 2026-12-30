@@ -116,6 +116,7 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
             pickupSeconds = number("pickupseconds"),
             logLines = json.optInt("loglines", 20),
             logSize = number("logsize"),
+            oldLogSize = number("oldlogsize"),
             logRoom = json.optLong("logroom"),
             logSpace = json.optLong("logspace"),
             warning = if (json.isNull("warning")) null else json.getString("warning"),

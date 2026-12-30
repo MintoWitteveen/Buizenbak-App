@@ -14,6 +14,7 @@ data class Status(
     val pickupSeconds: Long?,
     val logLines: Int,
     val logSize: Long? = null,      // bytes; null while the board can't read its log, or with an older program
+    val oldLogSize: Long? = null,   // the same for the previous log; 0: there is none
     val logRoom: Long = 0,          // bytes left of logSpace, for the log and the previous log together
     val logSpace: Long = 0,
     val warning: String? = null,    // the memory for the log is almost full
@@ -56,7 +57,9 @@ fun formatDuration(seconds: Long): String =
 fun formatLogSize(status: Status): String? = status.logSize?.let { size ->
     val full = if (status.logSpace <= 0) ""
     else String.format(Locale.ROOT, ", memory %.1f%% full", (1000 * (status.logSpace - status.logRoom) / status.logSpace) / 10.0)
-    String.format(Locale.ROOT, "Log size: %.1f KB", size / 1024.0) + full
+    fun kilobytes(bytes: Long) = String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
+    val previous = status.oldLogSize?.takeIf { it > 0 }?.let { " (previous log ${kilobytes(it)})" } ?: ""
+    "Log size: ${kilobytes(size)}$previous$full"
 }
 
 /**

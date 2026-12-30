@@ -33,12 +33,14 @@ class ModelTest {
 
     @Test fun logSize() {
         val space = 1277952L
-        fun text(size: Long?, room: Long, space: Long) =
-            formatLogSize(Status("", true, 0, null, null, null, 20, logSize = size, logRoom = room, logSpace = space))
+        fun text(size: Long?, room: Long, space: Long, old: Long? = null) =
+            formatLogSize(Status("", true, 0, null, null, null, 20, logSize = size, oldLogSize = old, logRoom = room, logSpace = space))
         assertEquals("Log size: 2.1 KB, memory 0.3% full", text(2142, space - 4096, space))
         assertEquals("Log size: 1246.1 KB, memory 100.0% full", text(1276024, 0, space))
         assertEquals("Log size: 1243.0 KB, memory 99.9% full", text(1272832, 100, space))
         assertEquals("Log size: 0.0 KB", text(0, 0, 0))
+        assertEquals("Log size: 2.1 KB, memory 0.3% full", text(2142, space - 4096, space, old = 0))
+        assertEquals("Log size: 1.0 KB (previous log 4.8 KB), memory 0.9% full", text(1044, space - 12288, space, old = 4916))
         assertEquals(null, text(null, 0, space))
     }
 
