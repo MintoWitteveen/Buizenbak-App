@@ -42,6 +42,12 @@ class ModelTest {
         assertEquals(null, text(null, 0, space))
     }
 
+    @Test fun foundNetworks() {
+        assertEquals("Home (strong)", FoundNetwork("Home", -60, false).label)
+        assertEquals("Home (good)", FoundNetwork("Home", -75, false).label)
+        assertEquals("Café (weak, no password)", FoundNetwork("Café", -76, true).label)
+    }
+
     @Test fun age() {
         val zone = ZoneId.of("Europe/Amsterdam")
         assertEquals("21 years, 0 days, 00:00:00", formatAge(ZonedDateTime.of(2026, 3, 28, 18, 0, 0, 0, zone)))

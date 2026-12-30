@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,7 +62,7 @@ fun ConfigScreen(model: MonitorViewModel) {
             } else {
                 SettingsForm(board.settings, config.busy) { model.save(it) }
                 HorizontalDivider()
-                Networks(board, config.busy, model::addNetwork, model::removeNetwork)
+                Networks(board, config, model)
                 HorizontalDivider()
                 NewLog(board, config.busy, model::startNewLog) { model.downloadLog(it, previous = true) }
             }
@@ -87,7 +88,8 @@ private fun BottomBar(config: ConfigState, onBack: () -> Unit) {
 }
 
 @Composable
-private fun Networks(board: BoardConfig, busy: Boolean, onAdd: (String, String) -> Unit, onRemove: (String) -> Unit) {
+private fun Networks(board: BoardConfig, config: ConfigState, model: MonitorViewModel) {
+    val busy = config.busy
     var name by remember(board) { mutableStateOf("") }          // empty again after the network has been saved
     var password by remember(board) { mutableStateOf("") }
     var remove by remember { mutableStateOf<String?>(null) }
@@ -99,18 +101,43 @@ private fun Networks(board: BoardConfig, busy: Boolean, onAdd: (String, String) 
             TextButton(onClick = { remove = network }, enabled = !busy) { Text("Remove") }
         }
     }
+    OutlinedButton(onClick = model::searchNetworks, enabled = !busy) { Text("Search for networks") }
     Field("Name of a new or known network", name) { name = it.take(31) }
     Field("Password of that network", password, KeyboardType.Password) { password = it.take(64) }
-    Button(onClick = { onAdd(name, password) }, enabled = name.isNotEmpty() && !busy) { Text("Add network") }
+    Button(onClick = { model.addNetwork(name, password) }, enabled = name.isNotEmpty() && !busy) { Text("Add network") }
     Text(
         "If the board can't reach a network for a minute, it makes its own: ${board.setupName}, password " +
             "${board.setupPassword}\nWrite this down. Connect to it and open http://192.168.4.1/config",
         fontSize = 14.sp, textAlign = TextAlign.Center,
     )
     remove?.let { network ->
-        Confirm("Remove network $network?", "Remove", onCancel = { remove = null }) { remove = null; onRemove(network) }
+        Confirm("Remove network $network?", "Remove", onCancel = { remove = null }) { remove = null; model.removeNetwork(network) }
+    }
+    config.found?.let { found ->
+        ChooseNetwork(found, onCancel = model::closeFound) {
+            name = it.name
+            password = ""
+            model.closeFound()
+        }
     }
 }
+
+@Composable
+private fun ChooseNetwork(found: List<FoundNetwork>, onCancel: () -> Unit, onChoose: (FoundNetwork) -> Unit) = AlertDialog(
+    onDismissRequest = onCancel,
+    title = { Text("Choose a network") },
+    text = {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            found.forEach { network ->
+                Text(
+                    network.label,
+                    Modifier.fillMaxWidth().clickable { onChoose(network) }.padding(vertical = 14.dp), fontSize = 16.sp,
+                )
+            }
+        }
+    },
+    confirmButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+)
 
 @Composable
 private fun NewLog(board: BoardConfig, busy: Boolean, onStart: (Boolean, Boolean) -> Unit, onDownload: (Uri) -> Unit) {

@@ -31,6 +31,16 @@ data class BoardConfig(
     val hasOldLog: Boolean,
 )
 
+/** A Wi-Fi network that the board can receive; [signal] in dBm. */
+data class FoundNetwork(val name: String, val signal: Int, val open: Boolean) {
+    /** The same words as showFound() in data/config.html of the firmware. */
+    val label: String
+        get() {
+            val strength = if (signal >= -60) "strong" else if (signal >= -75) "good" else "weak"
+            return "$name ($strength${if (open) ", no password" else ""})"
+        }
+}
+
 /** The settings that are saved together. */
 data class Settings(
     val tubeHours: String,

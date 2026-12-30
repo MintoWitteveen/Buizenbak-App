@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -23,6 +24,7 @@ private const val DEFAULT_ADDRESS = "buizenbak.local"       // can be changed in
 private const val SETUP_ADDRESS = "192.168.4.1"             // of the board on the network that it makes itself
 
 private const val LOG_INTERVAL_MS = 30_000L
+private const val SEARCHING = 202   // the board is still searching for networks
 private const val PAUSED = 423      // just switched off: the board leaves its memory alone for 10 seconds
 
 /** What the main screen shows. */
@@ -37,6 +39,7 @@ data class BoardState(
 /** The config screen. The password is only kept in memory, while that screen is open. */
 data class ConfigState(
     val board: BoardConfig? = null,         // null: not logged in
+    val found: List<FoundNetwork>? = null,  // the answer to a search for networks, until one has been chosen
     val choosePassword: Boolean = false,    // the board has no password yet
     val message: String = "",
     val saved: Boolean = false,
@@ -193,6 +196,48 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         if (address.substringBefore(':') != SETUP_ADDRESS) "Network saved"
         else "Network saved. The board now tries to connect to it, and its own network stops. Go back to your own Wi-Fi",
     )
+
+    /** The board searches when asked, and then has to be asked every second whether it is ready. */
+    fun searchNetworks() {
+        val before = config ?: return
+        if (before.busy) return
+        config = before.copy(busy = true, message = "Searching...", saved = true)
+        viewModelScope.launch {
+            var after = before.copy(message = "The search takes too long, try again", saved = false)
+            var step = "start"
+            for (attempt in 1..25) {
+                if (config == null) return@launch           // the screen has been closed
+                try {
+                    val answer = client.request(address, "/config", mapOf("password" to password, "scan" to step))
+                    if (answer.code != SEARCHING) {
+                        after = if (!answer.ok) before.copy(message = answer.text, saved = false)
+                        else readFound(JSONArray(answer.text)).let { found ->
+                            if (found.isEmpty()) before.copy(message = "No networks found", saved = false)
+                            else before.copy(message = "", found = found)
+                        }
+                        break
+                    }
+                } catch (_: IOException) {                  // the connection can be gone for a moment during the search
+                    after = before.copy(message = "No connection with the board", saved = false)
+                } catch (_: JSONException) {
+                    after = before.copy(message = "The board has an older program that can't search", saved = false)
+                    break
+                }
+                step = "result"
+                delay(1000)
+            }
+            if (config != null) config = after
+        }
+    }
+
+    private fun readFound(json: JSONArray) = List(json.length()) {
+        val network = json.getJSONObject(it)
+        FoundNetwork(network.getString("name"), network.getInt("signal"), network.getBoolean("open"))
+    }
+
+    fun closeFound() {
+        config = config?.copy(found = null)
+    }
 
     fun removeNetwork(name: String) = post(mapOf("removenetwork" to name), "Network removed")
 

@@ -6,7 +6,7 @@ An Android app that shows whether Oomsjaak's Buizenbak is on, for how long, the 
 
 - The same information as the web page of the board, updated every second while the app is on the screen
 - **Download log**: saves the whole log on the phone
-- **Config**: the same as the config page of the board, with the same password: the settings, the Wi-Fi networks, starting a new log and downloading the previous one. The app doesn't store the password
+- **Config**: the same as the config page of the board, with the same password: the settings, the Wi-Fi networks (also searching for them), starting a new log and downloading the previous one. The app doesn't store the password
 - A warning when the memory for the log is almost full
 - **Address**: the app connects to `buizenbak.local`. Tap the address to use an IP address when the phone can't find that name, or to connect to another board
 
