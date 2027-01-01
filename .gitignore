@@ -7,3 +7,5 @@ local.properties
 *.keystore
 *.p12
 key.properties
+# the photo of the demo: in the app, but not in this public repository
+app/src/main/assets/demo/buizenbak.jpg

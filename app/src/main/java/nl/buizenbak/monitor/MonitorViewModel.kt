@@ -81,7 +81,12 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         client.demo = withContext(Dispatchers.IO) {
             val assets = getApplication<Application>().assets
             fun log(name: String) = assets.open("demo/$name").use { it.readBytes().decodeToString() }
-            DemoBoard(log("PowerLog.txt"), log("OldLog.txt"), pictureFile.takeIf { it.exists() }?.readBytes())
+            val picture = when {
+                pictureFile.exists() -> pictureFile.readBytes()
+                "buizenbak.jpg" in assets.list("demo").orEmpty() -> assets.open("demo/buizenbak.jpg").use { it.readBytes() }
+                else -> null            // not in the repository, see README.md
+            }
+            DemoBoard(log("PowerLog.txt"), log("OldLog.txt"), picture)
         }
         state = BoardState()
         address = DEMO_ADDRESS

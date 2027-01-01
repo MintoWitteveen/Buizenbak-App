@@ -9,7 +9,7 @@ An Android app that shows whether Oomsjaak's Buizenbak is on, for how long, the 
 - **Usage per day**: the same bar graph as on the web page of the board, of the last week, month or year
 - **Config**: the same as the config page of the board, with the same password: the settings, the Wi-Fi networks (also searching for them), starting a new log and downloading the previous one. The app doesn't store the password
 - A warning when the memory for the log is almost full
-- **Show a demo**: a button that appears when the app can't reach the board. It shows a board that only exists in the app, with real logs moved to the present, so you can try every screen. Changes are forgotten when the demo stops. The photo is the last one that the app got from a real board
+- **Show a demo**: a button that appears when the app can't reach the board. It shows a board that only exists in the app, with real logs moved to the present, so you can try every screen. Changes are forgotten when the demo stops. The photo is the last one that the app got from a real board, or else `app/src/main/assets/demo/buizenbak.jpg`; that file is not in this repository, and the app works without it
 - **Address**: the app connects to `buizenbak-monitor.local`. Tap the address to use an IP address when the phone can't find that name, or to connect to another board
 
 The phone must be on the same network as the board. The connection is plain http, so the password travels over that network unencrypted, as with the web page.
