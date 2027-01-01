@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.File
 import java.io.IOException
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -58,9 +59,13 @@ data class ConfigState(
 class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("app", Application.MODE_PRIVATE)
     private val client = BoardClient(app)
+    private val pictureFile = File(app.filesDir, "picture.jpg")     // the last one from a real board, for the demo
 
-    var address by mutableStateOf(prefs.getString("address", null)?.takeIf { it != OLD_ADDRESS } ?: DEFAULT_ADDRESS)
+    private fun savedAddress() = prefs.getString("address", null)?.takeIf { it != OLD_ADDRESS } ?: DEFAULT_ADDRESS
+
+    var address by mutableStateOf(savedAddress())
         private set
+    val isDemo get() = address == DEMO_ADDRESS
     var state by mutableStateOf(BoardState())
         private set
     var config by mutableStateOf<ConfigState?>(null)        // null: the config screen is closed
@@ -70,6 +75,23 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     var notice by mutableStateOf<String?>(null)             // a short message at the bottom of the screen
 
     private var password = ""
+
+    /** Shows a board that only exists in the app, until [stopDemo] or until the app is closed. */
+    fun startDemo() = viewModelScope.launch {
+        client.demo = withContext(Dispatchers.IO) {
+            val assets = getApplication<Application>().assets
+            fun log(name: String) = assets.open("demo/$name").use { it.readBytes().decodeToString() }
+            DemoBoard(log("PowerLog.txt"), log("OldLog.txt"), pictureFile.takeIf { it.exists() }?.readBytes())
+        }
+        state = BoardState()
+        address = DEMO_ADDRESS
+    }
+
+    fun stopDemo() {
+        client.demo = null
+        state = BoardState()
+        address = savedAddress()
+    }
 
     /** An empty address brings back the standard one. */
     fun changeAddress(text: String) {
@@ -147,7 +169,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun readPicture(address: String) {
         val answer = client.request(address, "/buizenbak.jpg")
-        if (answer.ok) state = state.copy(picture = BitmapFactory.decodeByteArray(answer.body, 0, answer.body.size))
+        if (!answer.ok) return
+        val picture = BitmapFactory.decodeByteArray(answer.body, 0, answer.body.size) ?: return
+        state = state.copy(picture = picture)
+        if (address != DEMO_ADDRESS) try {
+            withContext(Dispatchers.IO) { pictureFile.writeBytes(answer.body) }
+        } catch (_: IOException) {          // then the demo has no picture, or the one before
+        }
     }
 
     /** Saves the whole log, or the previous one, in the file that the user has chosen. */

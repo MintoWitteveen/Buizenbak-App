@@ -55,7 +55,8 @@ fun ConfigScreen(model: MonitorViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Config", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(if (model.isDemo) "Config (demo)" else "Config", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            if (model.isDemo && config.board == null) Text("In the demo, any password is right")
             val board = config.board
             if (board == null) {
                 LogIn(config, model::logIn)

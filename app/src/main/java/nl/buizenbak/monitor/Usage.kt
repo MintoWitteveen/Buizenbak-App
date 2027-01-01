@@ -33,7 +33,7 @@ private fun moment(day: String, time: String, zone: ZoneId): ZonedDateTime? = tr
     null
 }
 
-private fun parseDuration(text: String): Long {
+fun parseDuration(text: String): Long {
     val parts = text.split(":").map { it.toLongOrNull() ?: return 0 }
     return if (parts.size == 3) 3600 * parts[0] + 60 * parts[1] + parts[2] else 0
 }

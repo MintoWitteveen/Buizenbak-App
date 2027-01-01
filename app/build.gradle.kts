@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// The key for release builds is not in this project: make-key.ps1 makes it in this folder. Without it a release build is not signed
+val keyFolder = File(providers.gradleProperty("keyFolder").orNull ?: "${System.getProperty("user.home")}/Buizenbak-key")
+val releasePassword = File(keyFolder, "key.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.reader().use(::load) }.getProperty("password") }
 
 android {
     namespace = "nl.buizenbak.monitor"
@@ -12,8 +19,21 @@ android {
         minSdk = 26             // Android 8
         // From 37 on, Android asks the user for permission to reach devices on the local network
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
+    }
+    signingConfigs {
+        if (releasePassword != null) create("release") {
+            storeFile = File(keyFolder, "buizenbak-release.p12")
+            storePassword = releasePassword
+            keyAlias = "buizenbak"
+            keyPassword = releasePassword
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
     buildFeatures {
         compose = true

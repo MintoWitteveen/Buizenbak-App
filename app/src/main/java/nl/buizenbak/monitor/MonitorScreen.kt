@@ -75,8 +75,9 @@ fun MonitorScreen(model: MonitorViewModel) {
             Modifier.fillMaxSize().padding(insets).padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (model.isDemo) item { DemoBar(model::stopDemo) }
             item { Header(state) }
-            if (state.offline) item { Offline(state.status != null, model.address) }
+            if (state.offline) item { Offline(state.status != null, model.address) { model.startDemo() } }
             state.status?.let { status -> item { Values(status, Modifier.alpha(if (state.offline) 0.3f else 1f)) } }
             state.status?.warning?.let { warning ->
                 item {
@@ -101,7 +102,7 @@ fun MonitorScreen(model: MonitorViewModel) {
                     Button(onClick = model::openConfig) { Text("Config") }
                 }
             }
-            item {
+            if (!model.isDemo) item {
                 TextButton(onClick = { editAddress = true }, Modifier.padding(bottom = 16.dp)) {
                     Text("Address: ${model.address}")
                 }
@@ -139,13 +140,25 @@ private fun Header(state: BoardState) {
 }
 
 @Composable
-private fun Offline(oldValues: Boolean, address: String) {
+private fun Offline(oldValues: Boolean, address: String, onDemo: () -> Unit) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Text(
         if (oldValues) "No connection, these are old values"
         else "No connection with $address.\nIs the board on, and is the phone on the same Wi-Fi network?",
         Modifier.padding(16.dp),
         color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
     )
+    Button(onClick = onDemo, Modifier.padding(bottom = 12.dp)) { Text("Show a demo") }
+}
+
+@Composable
+private fun DemoBar(onStop: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Demo: not connected to a board", Modifier.weight(1f), fontWeight = FontWeight.Bold)
+        TextButton(onClick = onStop) { Text("Stop demo") }
+    }
 }
 
 @Composable

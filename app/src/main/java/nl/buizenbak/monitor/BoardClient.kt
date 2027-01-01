@@ -27,8 +27,12 @@ class BoardClient(context: Context) {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val found = ConcurrentHashMap<String, InetAddress>()    // .local names that have been looked up
 
+    /** Answers for [DEMO_ADDRESS]; null: no demo. */
+    @Volatile var demo: DemoBoard? = null
+
     /** GET, or POST when [form] is given. */
     suspend fun request(address: String, path: String, form: Map<String, String>? = null): Answer {
+        if (address == DEMO_ADDRESS) return demo?.answer(path, form) ?: throw IOException("No demo")
         val host = address.substringBefore(':')
         val port = address.substringAfter(':', "").let { if (it.isEmpty()) "" else ":$it" }
         val target = if (host.endsWith(".local", ignoreCase = true)) lookUp(host).hostAddress else host

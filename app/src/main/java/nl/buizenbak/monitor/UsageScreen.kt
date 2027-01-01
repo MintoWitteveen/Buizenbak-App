@@ -82,7 +82,7 @@ fun UsageScreen(model: MonitorViewModel) {
             Modifier.fillMaxSize().padding(insets).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("Usage per day", Modifier.padding(vertical = 16.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(if (model.isDemo) "Usage per day (demo)" else "Usage per day", Modifier.padding(vertical = 16.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf(WEEK to "Last week", MONTH to "Last month", YEAR to "Last year").forEachIndexed { i, (days, name) ->
                     SegmentedButton(
