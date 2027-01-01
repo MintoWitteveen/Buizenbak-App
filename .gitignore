@@ -6,6 +6,8 @@ local.properties
 *.jks
 *.keystore
 *.p12
+# the key for release builds: never in this public repository, and it can't be made again. "git clean -x" deletes it!
+/key/
 key.properties
 # the photo of the demo: in the app, but not in this public repository
 app/src/main/assets/demo/buizenbak.jpg

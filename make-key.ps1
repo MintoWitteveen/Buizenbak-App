@@ -1,7 +1,7 @@
 # Makes the key that signs the release builds of the app, once. Run it in a terminal, in the folder of this project:
 #   powershell -ExecutionPolicy Bypass -File make-key.ps1
 # Without the key and its password, a new version can't be installed over an old one: keep a copy of both.
-param([string]$Folder = "$HOME\Buizenbak-key")
+param([string]$Folder = "$PSScriptRoot\key")
 $ErrorActionPreference = "Stop"
 $key = Join-Path $Folder "buizenbak-release.p12"
 $info = Join-Path $Folder "key.properties"
@@ -32,4 +32,4 @@ try {
 [IO.File]::WriteAllText($info, "password=" + $password.Replace("\", "\\") + "`n")
 Write-Host "`nReady. The key:          $key"
 Write-Host "Its password, readable:  $info"
-Write-Host "Keep a copy of both outside this computer, and never put them on GitHub."
+Write-Host "Keep a copy of both outside this computer, and never put them on GitHub. ""git clean -x"" deletes them."

@@ -28,7 +28,7 @@ The app is then in `app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Release build
 
-The APK files on the [releases page](https://github.com/MintoWitteveen/Buizenbak-App/releases) are signed with a key that is not in this repository. `make-key.ps1` makes such a key, once, in the folder `Buizenbak-key` in your user folder, and asks for a password. Keep a copy of the key and the password: without them a new version can't be installed over an old one. Then:
+The APK files on the [releases page](https://github.com/MintoWitteveen/Buizenbak-App/releases) are signed with a key that is not in this repository. `make-key.ps1` makes such a key, once, in the folder `key`, and asks for a password. Git ignores that folder, so `git clean -x` deletes it. Keep a copy of the key and the password: without them a new version can't be installed over an old one. Then:
 
 ```
 ./gradlew assembleRelease

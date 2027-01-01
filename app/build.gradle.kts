@@ -5,8 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// The key for release builds is not in this project: make-key.ps1 makes it in this folder. Without it a release build is not signed
-val keyFolder = File(providers.gradleProperty("keyFolder").orNull ?: "${System.getProperty("user.home")}/Buizenbak-key")
+// The key for release builds is not in the repository: make-key.ps1 makes it in the folder "key". Without it a release build is not signed
+val keyFolder = rootProject.file(providers.gradleProperty("keyFolder").orNull ?: "key")
 val releasePassword = File(keyFolder, "key.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.reader().use(::load) }.getProperty("password") }
 
