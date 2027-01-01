@@ -19,8 +19,8 @@ android {
         minSdk = 26             // Android 8
         // From 37 on, Android asks the user for permission to reach devices on the local network
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6"
+        versionCode = 8
+        versionName = "1.6.1"
     }
     signingConfigs {
         if (releasePassword != null) create("release") {
