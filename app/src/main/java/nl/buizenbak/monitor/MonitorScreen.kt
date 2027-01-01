@@ -94,8 +94,9 @@ fun MonitorScreen(model: MonitorViewModel) {
             state.status?.let(::formatLogSize)?.let { size ->
                 item { Text(size, Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
+            item { Button(onClick = model::openUsage, Modifier.padding(top = 12.dp)) { Text("Usage per day") } }
             item {
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = { chooseFile.launch("PowerLog.txt") }) { Text("Download log") }
                     Button(onClick = model::openConfig) { Text("Config") }
                 }

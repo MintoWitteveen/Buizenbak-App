@@ -21,7 +21,11 @@ class MainActivity : ComponentActivity() {
             val colors = if (isSystemInDarkTheme()) darkColorScheme(primary = Color(0xFF8CC4F5))
             else lightColorScheme(primary = Color(0xFF0A6EBD))
             MaterialTheme(colorScheme = colors) {
-                if (model.config == null) MonitorScreen(model) else ConfigScreen(model)
+                when {
+                    model.config != null -> ConfigScreen(model)
+                    model.usage != null -> UsageScreen(model)
+                    else -> MonitorScreen(model)
+                }
             }
         }
     }

@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.IOException
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -19,7 +20,8 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-private const val DEFAULT_ADDRESS = "buizenbak.local"       // can be changed in the app
+private const val DEFAULT_ADDRESS = "buizenbak-monitor.local"   // can be changed in the app
+private const val OLD_ADDRESS = "buizenbak.local"               // the standard one up to version 1.4; no board has it any more
 
 private const val SETUP_ADDRESS = "192.168.4.1"             // of the board on the network that it makes itself
 
@@ -36,6 +38,13 @@ data class BoardState(
     val picture: Bitmap? = null,
 )
 
+/** The screen with the usage per day. */
+data class UsageState(
+    val logged: LoggedUsage? = null,        // null: not read yet
+    val status: Status? = null,
+    val message: String = "Loading the log...",
+)
+
 /** The config screen. The password is only kept in memory, while that screen is open. */
 data class ConfigState(
     val board: BoardConfig? = null,         // null: not logged in
@@ -50,11 +59,13 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("app", Application.MODE_PRIVATE)
     private val client = BoardClient(app)
 
-    var address by mutableStateOf(prefs.getString("address", null) ?: DEFAULT_ADDRESS)
+    var address by mutableStateOf(prefs.getString("address", null)?.takeIf { it != OLD_ADDRESS } ?: DEFAULT_ADDRESS)
         private set
     var state by mutableStateOf(BoardState())
         private set
     var config by mutableStateOf<ConfigState?>(null)        // null: the config screen is closed
+        private set
+    var usage by mutableStateOf<UsageState?>(null)          // null: that screen is closed
         private set
     var notice by mutableStateOf<String?>(null)             // a short message at the bottom of the screen
 
@@ -160,6 +171,56 @@ class MonitorViewModel(app: Application) : AndroidViewModel(app) {
         }
         val open = config
         if (open != null) config = open.copy(message = result, saved = saved) else notice = result
+    }
+
+    fun openUsage() {
+        usage = UsageState()
+    }
+
+    fun closeUsage() {
+        usage = null
+    }
+
+    /** Keeps [usage] up to date until it is cancelled. The logs are only read again when their size has changed. */
+    suspend fun watchUsage(address: String) {
+        var sizes: Pair<Long?, Long?>? = null       // of the logs in usage
+        while (true) {
+            var wait = LOG_INTERVAL_MS
+            try {
+                val status = readStatus(address)
+                val now = status.logSize to status.oldLogSize
+                var logged = usage?.logged
+                if (logged == null || (status.logSize != null && now != sizes)) {
+                    // The previous log too: a new log can have been started this week
+                    val text = wholeLog(address, "/oldlog") + "\n" + wholeLog(address, "/download")
+                    logged = withContext(Dispatchers.Default) { readUsage(text, ZoneId.systemDefault()) }
+                    sizes = now
+                }
+                usage = usage?.copy(logged = logged, status = status, message = "")
+            } catch (e: BoardException) {
+                usage = usage?.copy(message = e.text)
+                wait = 3000
+            } catch (_: IOException) {
+                usage = usage?.let { it.copy(message = if (it.logged == null) "No connection with $address" else "No connection, these are old values") }
+                wait = 3000
+            } catch (_: JSONException) {            // something else answers at this address
+                usage = usage?.copy(message = "No connection with $address")
+                wait = 3000
+            }
+            delay(wait)
+        }
+    }
+
+    /** The board answers with an error, [text]. */
+    private class BoardException(val text: String) : IOException(text)
+
+    private suspend fun wholeLog(address: String, path: String): String {
+        val answer = client.request(address, path)
+        return when {
+            answer.ok -> answer.text
+            answer.code == 404 -> ""                // that log is empty or not there
+            else -> throw BoardException(answer.text)
+        }
     }
 
     fun openConfig() {
